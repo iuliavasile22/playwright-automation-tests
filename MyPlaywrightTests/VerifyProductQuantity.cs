@@ -13,7 +13,7 @@ public class VerifyProductQuantity : PageTest
   [SetUp]
   public async Task SetUp()
   {
-    await Page.AddInitScriptAsync("window.alert = () => true;");
+    await Page.AddInitScriptAsync("window.alert = () => true;"); // disables pop-ups so they can't block the test
     await Page.GotoAsync("https://automationexercise.com/");
     try
     {

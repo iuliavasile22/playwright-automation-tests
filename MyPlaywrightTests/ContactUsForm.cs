@@ -13,8 +13,6 @@ public class ContactUsForm : PageTest
   [SetUp]
   public async Task SetUp()
   {
-    await Page.AddInitScriptAsync("window.alert = () => true;");
-
     // Block ad requests, so ads can't cover elements or interfere with the test
     await Page.RouteAsync("**/*", async route =>
     {

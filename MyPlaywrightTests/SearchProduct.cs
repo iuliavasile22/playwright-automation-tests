@@ -15,7 +15,7 @@ public class SearchProduct : PageTest
   [SetUp]
   public async Task SetUp()
   {
-    await Page.AddInitScriptAsync("window.alert = () => true;");
+    await Page.AddInitScriptAsync("window.alert = () => true;"); // disables pop-ups so they can't block the test
     await Page.GotoAsync("https://automationexercise.com/");
     try
     {
@@ -47,16 +47,22 @@ public class SearchProduct : PageTest
     await Page.FillAsync("[id='search_product']", "Winter Top");
     await Page.ClickAsync("[id='submit_search']");
 
-    // Verify searched products heading is visible
+    // Verify the search results page loaded
     await Expect(Page.Locator("h2:has-text('Searched Products')")).ToBeVisibleAsync();
+
 
     var productNames = Page.Locator(".productinfo p");
     var count = await productNames.CountAsync();
 
+    // Make sure the search returned at least one product;
+    Assert.That(count, Is.GreaterThan(0), "The search returned no products");
+
+    // Verify that every product name contains the searched term
     for (int i = 0; i < count; i++)
     {
       var productText = await productNames.Nth(i).InnerTextAsync();
-      Assert.That(productText.ToLower(), Does.Contain("winter top"));
+      Assert.That(productText.ToLower(), Does.Contain("winter top"),
+          $"Product '{productText}' does not match the search term");
     }
   }
 }

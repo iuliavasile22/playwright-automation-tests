@@ -17,7 +17,7 @@ public class LoginTests : PageTest
   }
   private async Task NavigateToHomepage()
   {
-    await Page.AddInitScriptAsync("window.alert = () => true;");
+    await Page.AddInitScriptAsync("window.alert = () => true;");  // disables pop-ups so they can't block the test
     await Page.GotoAsync("https://automationexercise.com/");
     try
     {
@@ -33,31 +33,17 @@ public class LoginTests : PageTest
   {
     if (!_accountCreated)
     {
-      await NavigateToHomepage();
+      await NavigateToHomepage();          // needed to register
       var helper = new AccountRegistrationHelper(Page);
       await helper.RegisterAccount();
       saved_email = helper.Email;
       saved_password = helper.Password;
       _accountCreated = true;
-      await NavigateToHomepage();
-
-      return;
     }
-    await NavigateToHomepage();
+
+    await NavigateToHomepage();              // every test starts from the homepage
   }
 
-  private async Task DismissAds()
-  {
-    await Page.EvaluateAsync(@"
-        document.querySelectorAll('ins, .adsbygoogle, iframe[id*=""google""], #google_vignette').forEach(el => el.remove());
-    ");
-    try
-    {
-      await Page.Keyboard.PressAsync("Escape");
-    }
-    catch (Exception) { }
-
-  }
 
   [Test]
 

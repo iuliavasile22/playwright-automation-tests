@@ -16,7 +16,7 @@ public class Register_before_Checkout : PageTest
   }
   private async Task NavigateToHomepage()
   {
-    await Page.AddInitScriptAsync("window.alert = () => true;");
+    await Page.AddInitScriptAsync("window.alert = () => true;"); // disables pop-ups so they can't block the test
     await Page.GotoAsync("https://automationexercise.com/");
     try
     {
@@ -25,24 +25,6 @@ public class Register_before_Checkout : PageTest
       await Page.ClickAsync(".fc-button.fc-cta-consent.fc-primary-button");
     }
     catch (TimeoutException) { }
-  }
-
-  [SetUp]
-  public async Task SetUp()
-  {
-    if (!_accountCreated)
-    {
-      await NavigateToHomepage();
-      var helper = new AccountRegistrationHelper(Page);
-      await helper.RegisterAccount();
-      saved_email = helper.Email;
-      saved_password = helper.Password;
-      _accountCreated = true;
-      await NavigateToHomepage();
-
-      return;
-    }
-    await NavigateToHomepage();
   }
 
   private async Task DismissAds()
@@ -57,16 +39,31 @@ public class Register_before_Checkout : PageTest
     catch (Exception) { }
   }
 
+  [SetUp]
+  public async Task SetUp()
+  {
+    if (!_accountCreated)
+    {
+      await NavigateToHomepage();
+      var helper = new AccountRegistrationHelper(Page);
+      await helper.RegisterAccount();
+      saved_email = helper.Email;
+      saved_password = helper.Password;
+      _accountCreated = true;
+      await NavigateToHomepage();
+      return;
+    }
+    await NavigateToHomepage();
+  }
   [Test]
   public async Task Register_before_checkout_Test()
   {
     await Expect(Page).ToHaveURLAsync("https://automationexercise.com/");
     await Expect(Page).ToHaveTitleAsync("Automation Exercise");
 
-    // Dismiss ads on new page
-    await DismissAds();
-
     await Page.ClickAsync("a:has-text('Signup / Login')");
+
+    await DismissAds();
 
     //Verify that 'Login to your account is visible'
     await Expect(Page.Locator("h2:has-text('Login to your account')")).ToBeVisibleAsync();
@@ -78,6 +75,7 @@ public class Register_before_Checkout : PageTest
 
     // Verify user is logged in
     await Expect(Page.Locator("a:has-text('Logged in as')")).ToBeVisibleAsync(new() { Timeout = 700 });
+    await DismissAds();
 
     // Add first product to cart
     await Page.Locator(".product-image-wrapper").Nth(1).HoverAsync();
@@ -94,13 +92,15 @@ public class Register_before_Checkout : PageTest
     await Page.ClickAsync(".add-to-cart[data-product-id='4']");
     await Page.ClickAsync(".modal-footer .btn:has-text('Continue Shopping')");
 
+    await DismissAds();
+
     //Click cart button
     await Page.ClickAsync("a[href='/view_cart']");
     await Expect(Page).ToHaveURLAsync("https://automationexercise.com/view_cart");
 
-    await Page.ClickAsync("a:has-text('Proceed To Checkout')");
-
     await DismissAds();
+
+    await Page.ClickAsync("a:has-text('Proceed To Checkout')");
 
     await Expect(Page.Locator("#address_delivery")).ToContainTextAsync("Test");
     await Expect(Page.Locator("#address_delivery")).ToContainTextAsync("User");
@@ -116,6 +116,8 @@ public class Register_before_Checkout : PageTest
     await Expect(Page.Locator("#address_delivery")).ToContainTextAsync("12345");
     await Expect(Page.Locator("#address_delivery")).ToContainTextAsync("1234567890");
 
+    await DismissAds();
+
     // Review order - verify products are in the order summary
     await Expect(Page.Locator("td.cart_description h4 a:has-text('Men Tshirt')")).ToBeVisibleAsync();
     await Expect(Page.Locator("td.cart_description h4 a:has-text('Sleeveless Dress')")).ToBeVisibleAsync();
@@ -130,13 +132,13 @@ public class Register_before_Checkout : PageTest
     // Verify total
     await Expect(Page.Locator("p.cart_total_price").Last).ToContainTextAsync("Rs. 2900");
 
+    await DismissAds();
+
     // Enter description in comment text area
     await Page.FillAsync("textarea.form-control", "This is a test order comment.");
 
     // Click Place Order
     await Page.ClickAsync("a:has-text('Place Order')");
-
-    await DismissAds();
 
     // Enter payment details
     await Page.FillAsync("[data-qa='name-on-card']", "Mockup_name User");
@@ -145,6 +147,7 @@ public class Register_before_Checkout : PageTest
     await Page.FillAsync("[data-qa='expiry-month']", "4");
     await Page.FillAsync("[data-qa='expiry-year']", "2027");
 
+    await DismissAds();
     // Click Pay and Confirm Order
     await Page.ClickAsync("[data-qa='pay-button']");
 
@@ -155,11 +158,10 @@ public class Register_before_Checkout : PageTest
     await Expect(Page).ToHaveURLAsync(new Regex("payment_done"));
 
     await DismissAds();
+
     //Delete account
     await Page.ClickAsync("a:has-text('Delete Account')");
     await Page.WaitForLoadStateAsync(LoadState.Load);
-
-    await DismissAds();
 
     await Expect(Page.Locator("h2:has-text('Account Deleted!')"))
         .ToBeVisibleAsync(new() { Timeout = 10000 });

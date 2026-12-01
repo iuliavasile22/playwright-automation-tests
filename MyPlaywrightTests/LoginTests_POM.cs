@@ -17,7 +17,7 @@ public class LoginTests_POM : PageTest
 
   private async Task NavigateToHomepage()
   {
-    await Page.AddInitScriptAsync("window.alert = () => true;");
+    await Page.AddInitScriptAsync("window.alert = () => true;");  // disables pop-ups so they can't block the test
     await Page.GotoAsync("https://automationexercise.com/");
     try
     {
@@ -29,23 +29,23 @@ public class LoginTests_POM : PageTest
   }
 
   [SetUp]
-
   public async Task SetUp()
   {
-    await NavigateToHomepage();
     if (!_accountCreated)
     {
+      await NavigateToHomepage();          // needed to register
       var helper = new AccountRegistrationHelper(Page);
       await helper.RegisterAccount();
       saved_email = helper.Email;
       saved_password = helper.Password;
       _accountCreated = true;
-      await NavigateToHomepage();
     }
+
+    await NavigateToHomepage();              // every test starts from the homepage
   }
 
   [Test]
-  public async Task Valid_LoginTest()
+  public async Task Valid_LoginTest_POM()
   {
     var loginPage = new LoginPage(Page);
     await loginPage.Open();
@@ -58,7 +58,7 @@ public class LoginTests_POM : PageTest
 
 
   [Test]
-  public async Task Invalid_LoginTest()
+  public async Task Invalid_LoginTest_POM()
   {
     var loginPage = new LoginPage(Page);
     await loginPage.Open();
