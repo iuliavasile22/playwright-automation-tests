@@ -1,21 +1,42 @@
 using Microsoft.Playwright;
 using Microsoft.Playwright.NUnit;
 using NUnit.Framework;
-using System.Text.RegularExpressions;
 
 [TestFixture]
 public class Invalid_search_input : PageTest
 {
+
   static Invalid_search_input()
   {
     Environment.SetEnvironmentVariable("HEADED", "1");
   }
 
-  [SetUp]
-  public async Task SetUp()
+  // Block ad requests, so ads can't cover elements or interfere with the test
+  private async Task BlockAds()
   {
-    await Page.AddInitScriptAsync("window.alert = () => true;"); // disables pop-ups so they can't block the test
+    await Page.RouteAsync("**/*", async route =>
+    {
+      var url = route.Request.Url;
+      if (url.Contains("googlesyndication") ||
+          url.Contains("doubleclick") ||
+          url.Contains("googleads") ||
+          url.Contains("adservice") ||
+          url.Contains("adtrafficquality"))
+      {
+        await route.AbortAsync();
+      }
+      else
+      {
+        await route.ContinueAsync();
+      }
+
+    });
+  }
+  private async Task NavigateToHomepage()
+  {
     await Page.GotoAsync("https://automationexercise.com/");
+
+    // The cookie consent banner appears only sometimes
     try
     {
       await Page.WaitForSelectorAsync(".fc-button.fc-cta-consent.fc-primary-button",
@@ -25,6 +46,13 @@ public class Invalid_search_input : PageTest
     catch (TimeoutException) { }
   }
 
+  [SetUp]
+  public async Task SetUp()
+  {
+    await BlockAds();
+
+    await NavigateToHomepage();
+  }
 
   [Test]
   public async Task Invalid_search_input_Test()

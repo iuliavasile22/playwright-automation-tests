@@ -1,32 +1,63 @@
-using System.Runtime.CompilerServices;
 using Microsoft.Playwright;
 using Microsoft.Playwright.NUnit;
-using NUnit.Framework;
-
 [TestFixture]
 public class RegisterUserTests : PageTest
 {
+  private string saved_email = "testuser_" + DateTime.Now.Ticks + "@email.com";
+
+  private string saved_password = "TestPassword";
+
+  private string saved_name = "Ion Popescu";
+
+
   static RegisterUserTests()
   {
     Environment.SetEnvironmentVariable("HEADED", "1");
   }
 
-  [SetUp]
-  public async Task SetUp()
+  // Block ad requests, so ads can't cover elements or interfere with the test
+  private async Task BlockAds()
   {
-    await Page.AddInitScriptAsync("window.alert = () => true;"); // disables pop-ups so they can't block the test
+    await Page.RouteAsync("**/*", async route =>
+    {
+      var url = route.Request.Url;
+      if (url.Contains("googlesyndication") ||
+          url.Contains("doubleclick") ||
+          url.Contains("googleads") ||
+          url.Contains("adservice") ||
+          url.Contains("adtrafficquality"))
+      {
+        await route.AbortAsync();
+      }
+      else
+      {
+        await route.ContinueAsync();
+      }
+    });
+  }
+
+  private async Task NavigateToHomepage()
+  {
     await Page.GotoAsync("https://automationexercise.com/");
+
+    // The cookie consent banner appears only sometimes
     try
     {
-      // Handle cookie popup
       await Page.WaitForSelectorAsync(".fc-button.fc-cta-consent.fc-primary-button",
           new PageWaitForSelectorOptions { Timeout = 3000 });
       await Page.ClickAsync(".fc-button.fc-cta-consent.fc-primary-button");
     }
-    catch (TimeoutException)
-    {
-    }
+    catch (TimeoutException) { }
   }
+
+  [SetUp]
+  public async Task SetUp()
+  {
+    await BlockAds();
+
+    await NavigateToHomepage();
+  }
+
 
   [Test]
   public async Task ValidRegistration()
@@ -40,8 +71,8 @@ public class RegisterUserTests : PageTest
     await Expect(Page.Locator("h2:has-text('New User Signup!')")).ToBeVisibleAsync();
 
     //Fill in name and email adress
-    await Page.FillAsync("[data-qa='signup-name']", "mockup user");
-    await Page.FillAsync("[data-qa='signup-email']", "testuser_" + DateTime.Now.Ticks + "@email.com");
+    await Page.FillAsync("[data-qa='signup-name']", saved_name);
+    await Page.FillAsync("[data-qa='signup-email']", saved_email);
     await Page.ClickAsync("[data-qa='signup-button']");
 
     await Expect(Page.Locator("b:has-text('ENTER ACCOUNT INFORMATION')")).ToBeVisibleAsync();
@@ -49,8 +80,8 @@ public class RegisterUserTests : PageTest
     // Select Mr.
     await Page.CheckAsync("#id_gender1");
 
-    await Page.FillAsync("[data-qa='name']", "jane doe");
-    await Page.FillAsync("[data-qa='password']", "Password123!");
+    await Page.FillAsync("[data-qa='name']", saved_name);
+    await Page.FillAsync("[data-qa='password']", saved_password);
 
     // Step 9: Fill in date of birth
     await Page.SelectOptionAsync("[data-qa='days']", "10");
@@ -63,8 +94,8 @@ public class RegisterUserTests : PageTest
     await Page.CheckAsync("input[type='checkbox']:near(:text('Receive special offers from our partners!'))");
 
     //Fill additional details
-    await Page.FillAsync("[data-qa='first_name']", "Mockup_name");
-    await Page.FillAsync("[data-qa='last_name']", "User");
+    await Page.FillAsync("[data-qa='first_name']", "Ion");
+    await Page.FillAsync("[data-qa='last_name']", "Popescu");
     await Page.FillAsync("[data-qa='company']", "Microsoft");
     await Page.FillAsync("[data-qa='address']", "123 Test Street");
     await Page.FillAsync("[data-qa='address2']", "2346 Test Street");

@@ -1,6 +1,5 @@
 using Microsoft.Playwright;
 using Microsoft.Playwright.NUnit;
-using NUnit.Framework;
 
 [TestFixture]
 public class VerifyProductQuantity : PageTest
@@ -13,12 +12,16 @@ public class VerifyProductQuantity : PageTest
   [SetUp]
   public async Task SetUp()
   {
-    await Page.AddInitScriptAsync("window.alert = () => true;"); // disables pop-ups so they can't block the test
+    // Block Google ads completely
+    await Page.RouteAsync("**/*googlesyndication*/**", route => route.AbortAsync());
+    await Page.RouteAsync("**/*doubleclick*/**", route => route.AbortAsync());
+    await Page.RouteAsync("**/*google_vignette*/**", route => route.AbortAsync());
+
     await Page.GotoAsync("https://automationexercise.com/");
     try
     {
       await Page.WaitForSelectorAsync(".fc-button.fc-cta-consent.fc-primary-button",
-          new PageWaitForSelectorOptions { Timeout = 4000 });
+          new PageWaitForSelectorOptions { Timeout = 3000 });
       await Page.ClickAsync(".fc-button.fc-cta-consent.fc-primary-button");
     }
     catch (TimeoutException) { }
@@ -32,11 +35,6 @@ public class VerifyProductQuantity : PageTest
 
     await Page.ClickAsync(" a[href='/product_details/1']");
 
-    // Remove ads on the page
-    await Page.EvaluateAsync(@"
-            document.querySelectorAll('ins, .adsbygoogle, iframe[id*=""google""]').forEach(el => el.remove());
-        ");
-
     await Page.Locator("input#quantity").FillAsync("4");
 
     await Page.ClickAsync("button.btn.btn-default.cart");
@@ -44,7 +42,6 @@ public class VerifyProductQuantity : PageTest
     await Page.ClickAsync("#cartModal a[href='/view_cart']");
 
     // Verify product quantity in cart
-    await Expect(Page.Locator("td.cart_quantity button"))
-        .ToContainTextAsync("4");
+    await Expect(Page.Locator("td.cart_quantity button")).ToContainTextAsync("4");
   }
 }

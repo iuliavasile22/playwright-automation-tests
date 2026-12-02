@@ -1,23 +1,46 @@
 using Microsoft.Playwright;
 using Microsoft.Playwright.NUnit;
-using NUnit.Framework;
-using System.Text.RegularExpressions;
-
 [TestFixture]
 public class View_cart_after_navigation : PageTest
 {
-  private string saved_email = String.Empty;
-  private string saved_password = String.Empty;
+  private string saved_email = "testuser_" + DateTime.Now.Ticks + "@email.com";
+
+  private string saved_password = "TestPassword";
+
   private bool _accountCreated = false;
+
 
   static View_cart_after_navigation()
   {
     Environment.SetEnvironmentVariable("HEADED", "1");
   }
+
+  // Block ad requests, so ads can't cover elements or interfere with the test
+  private async Task BlockAds()
+  {
+    await Page.RouteAsync("**/*", async route =>
+    {
+      var url = route.Request.Url;
+      if (url.Contains("googlesyndication") ||
+          url.Contains("doubleclick") ||
+          url.Contains("googleads") ||
+          url.Contains("adservice") ||
+          url.Contains("adtrafficquality"))
+      {
+        await route.AbortAsync();
+      }
+      else
+      {
+        await route.ContinueAsync();
+      }
+    });
+  }
+
   private async Task NavigateToHomepage()
   {
-    await Page.AddInitScriptAsync("window.alert = () => true;"); // disables pop-ups so they can't block the test
     await Page.GotoAsync("https://automationexercise.com/");
+
+    // The cookie consent banner appears only sometimes
     try
     {
       await Page.WaitForSelectorAsync(".fc-button.fc-cta-consent.fc-primary-button",
@@ -30,6 +53,8 @@ public class View_cart_after_navigation : PageTest
   [SetUp]
   public async Task SetUp()
   {
+    await BlockAds();
+
     if (!_accountCreated)
     {
       await NavigateToHomepage();          // needed to register
@@ -40,9 +65,8 @@ public class View_cart_after_navigation : PageTest
       _accountCreated = true;
     }
 
-    await NavigateToHomepage();              // every test starts from the homepage
+    await NavigateToHomepage();
   }
-
 
   [Test]
   public async Task View_cart_after_navigation_Test()

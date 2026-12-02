@@ -33,7 +33,7 @@ public class ContactUsForm : PageTest
 
     await Page.GotoAsync("https://automationexercise.com/");
 
-    // The cookie consent banner appears only sometimes
+
     try
     {
       await Page.WaitForSelectorAsync(".fc-button.fc-cta-consent.fc-primary-button",

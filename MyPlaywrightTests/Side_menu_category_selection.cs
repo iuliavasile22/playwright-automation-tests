@@ -52,9 +52,6 @@ public class Side_menu_category_selection : PageTest
     // Navigate back to homepage
     await Page.GotoAsync("https://automationexercise.com/");
 
-    // Scroll down to category sidebar
-    await Page.EvaluateAsync("window.scrollTo(0, 500)");
-
     await Page.ClickAsync("a[href='#Men']");
 
 
@@ -68,8 +65,6 @@ public class Side_menu_category_selection : PageTest
     // Navigate back to homepage
     await Page.GotoAsync("https://automationexercise.com/");
 
-    // Scroll down to make category sidebar visible
-    await Page.EvaluateAsync("window.scrollTo(0, 500)");
 
     await Page.ClickAsync("a[href='#Kids']");
 

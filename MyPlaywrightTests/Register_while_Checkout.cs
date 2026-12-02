@@ -6,20 +6,42 @@ using System.Text.RegularExpressions;
 [TestFixture]
 public class Register_while_checkout : PageTest
 {
-
   private string saved_email = "testuser_" + DateTime.Now.Ticks + "@email.com";
 
   private string saved_password = "TestPass_9x#2026";
+
+
   static Register_while_checkout()
   {
     Environment.SetEnvironmentVariable("HEADED", "1");
   }
 
-  [SetUp]
-  public async Task SetUp()
+  // Block ad requests, so ads can't cover elements or interfere with the test
+  private async Task BlockAds()
   {
-    await Page.AddInitScriptAsync("window.alert = () => true;"); // disables pop-ups so they can't block the test
+    await Page.RouteAsync("**/*", async route =>
+    {
+      var url = route.Request.Url;
+      if (url.Contains("googlesyndication") ||
+          url.Contains("doubleclick") ||
+          url.Contains("googleads") ||
+          url.Contains("adservice") ||
+          url.Contains("adtrafficquality"))
+      {
+        await route.AbortAsync();
+      }
+      else
+      {
+        await route.ContinueAsync();
+      }
+    });
+  }
+
+  private async Task NavigateToHomepage()
+  {
     await Page.GotoAsync("https://automationexercise.com/");
+
+    // The cookie consent banner appears only sometimes
     try
     {
       await Page.WaitForSelectorAsync(".fc-button.fc-cta-consent.fc-primary-button",
@@ -29,17 +51,12 @@ public class Register_while_checkout : PageTest
     catch (TimeoutException) { }
   }
 
-
-  private async Task DismissAds()
+  [SetUp]
+  public async Task SetUp()
   {
-    await Page.EvaluateAsync(@"
-        document.querySelectorAll('ins, .adsbygoogle, iframe[id*=""google""], #google_vignette').forEach(el => el.remove());
-    ");
-    try
-    {
-      await Page.Keyboard.PressAsync("Escape");
-    }
-    catch (Exception) { }
+    await BlockAds();
+
+    await NavigateToHomepage();
   }
 
 
@@ -100,22 +117,14 @@ public class Register_while_checkout : PageTest
     // create account
     await Expect(Page.Locator("h2:has-text('Account Created!')")).ToBeVisibleAsync();
 
-    // Dismiss ads BEFORE clicking
-    await DismissAds();
-
     // Click continue button
     await Page.ClickAsync("[data-qa='continue-button']");
 
-    // Force navigate to homepage directly
     await Page.GotoAsync("https://automationexercise.com/");
     await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-    // Dismiss ads on new page
-    await DismissAds();
-
     // Verify user is logged in
-    await Expect(Page.Locator("a:has-text('Logged in as')"))
-        .ToBeVisibleAsync(new() { Timeout = 10000 });
+    await Expect(Page.Locator("a:has-text('Logged in as')")).ToBeVisibleAsync();
 
     await Page.ClickAsync("a[href='/view_cart']");
 
@@ -158,8 +167,6 @@ public class Register_while_checkout : PageTest
     // Click Place Order
     await Page.ClickAsync("a:has-text('Place Order')");
 
-    await DismissAds();
-
     // Enter payment details
     await Page.FillAsync("[data-qa='name-on-card']", "Mockup_name User");
     await Page.FillAsync("[data-qa='card-number']", "4111111111111211");
@@ -172,11 +179,8 @@ public class Register_while_checkout : PageTest
 
     await Page.WaitForLoadStateAsync(LoadState.Load);
 
-    // Verify order placed successfully - most reliable assertion
     await Expect(Page).ToHaveTitleAsync("Automation Exercise - Order Placed");
     await Expect(Page).ToHaveURLAsync(new Regex("payment_done"));
-
-    await DismissAds();
 
     // Click delete button
     await Page.ClickAsync("a:has-text('Delete Account')");

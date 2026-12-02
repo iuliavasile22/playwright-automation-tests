@@ -1,22 +1,40 @@
-using System.Runtime.CompilerServices;
 using Microsoft.Playwright;
 using Microsoft.Playwright.NUnit;
-using NUnit.Framework;
-
 [TestFixture]
 public class SearchProduct : PageTest
 {
+
   static SearchProduct()
   {
     Environment.SetEnvironmentVariable("HEADED", "1");
   }
 
-
-  [SetUp]
-  public async Task SetUp()
+  // Block ad requests, so ads can't cover elements or interfere with the test
+  private async Task BlockAds()
   {
-    await Page.AddInitScriptAsync("window.alert = () => true;"); // disables pop-ups so they can't block the test
+    await Page.RouteAsync("**/*", async route =>
+    {
+      var url = route.Request.Url;
+      if (url.Contains("googlesyndication") ||
+          url.Contains("doubleclick") ||
+          url.Contains("googleads") ||
+          url.Contains("adservice") ||
+          url.Contains("adtrafficquality"))
+      {
+        await route.AbortAsync();
+      }
+      else
+      {
+        await route.ContinueAsync();
+      }
+    });
+  }
+
+  private async Task NavigateToHomepage()
+  {
     await Page.GotoAsync("https://automationexercise.com/");
+
+    // The cookie consent banner appears only sometimes
     try
     {
       await Page.WaitForSelectorAsync(".fc-button.fc-cta-consent.fc-primary-button",
@@ -24,6 +42,14 @@ public class SearchProduct : PageTest
       await Page.ClickAsync(".fc-button.fc-cta-consent.fc-primary-button");
     }
     catch (TimeoutException) { }
+  }
+
+  [SetUp]
+  public async Task SetUp()
+  {
+    await BlockAds();
+
+    await NavigateToHomepage();
   }
 
 
@@ -35,11 +61,6 @@ public class SearchProduct : PageTest
     await Expect(Page).ToHaveTitleAsync("Automation Exercise");
     //Click products button
     await Page.ClickAsync("a:has-text('Products')");
-
-    // Remove ads on the page
-    await Page.EvaluateAsync(@"
-            document.querySelectorAll('ins, .adsbygoogle, iframe[id*=""google""]').forEach(el => el.remove());
-        ");
 
     await Page.GotoAsync("https://automationexercise.com/products");
 
