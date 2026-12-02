@@ -52,11 +52,11 @@ public class LoginTests : PageTest
   [SetUp]
   public async Task SetUp()
   {
-    await BlockAds();                      // once per test, before any navigation
+    await BlockAds();
 
     if (!_accountCreated)
     {
-      await NavigateToHomepage();          // needed to register
+      await NavigateToHomepage();
       var helper = new AccountRegistrationHelper(Page);
       await helper.RegisterAccount();
       saved_email = helper.Email;
@@ -64,7 +64,7 @@ public class LoginTests : PageTest
       _accountCreated = true;
     }
 
-    await NavigateToHomepage();            // every test starts from the homepage
+    await NavigateToHomepage();
   }
 
   [Test]
