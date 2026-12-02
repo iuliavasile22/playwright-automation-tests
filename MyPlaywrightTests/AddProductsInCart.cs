@@ -26,6 +26,18 @@ public class AddProductsInCart : PageTest
     catch (TimeoutException) { }
   }
 
+  private async Task DismissAds()
+  {
+    await Page.EvaluateAsync(@"
+        document.querySelectorAll('ins, .adsbygoogle, iframe[id*=""google""], #google_vignette').forEach(el => el.remove());
+    ");
+    try
+    {
+      await Page.Keyboard.PressAsync("Escape");
+    }
+    catch (Exception) { }
+  }
+
   [Test]
   public async Task Valid_AddProductsInCart_Test()
   {
@@ -34,10 +46,7 @@ public class AddProductsInCart : PageTest
 
     await Page.ClickAsync("a:has-text('Products')");
 
-    // Remove ads before interacting
-    await Page.EvaluateAsync(@"
-            document.querySelectorAll('ins, .adsbygoogle, iframe[id*=""google""]').forEach(el => el.remove());
-        ");
+    await DismissAds();
 
     // Add first product to cart
     await Page.Locator(".product-image-wrapper").Nth(0).HoverAsync();
@@ -51,11 +60,10 @@ public class AddProductsInCart : PageTest
 
     await Page.ClickAsync("a[href='/view_cart']");
 
-    await Expect(Page.Locator("td.cart_description h4:has-text('Blue Top')"))
-        .ToBeVisibleAsync(new() { Timeout = 15000 });
+    await Expect(Page.Locator("td.cart_description h4:has-text('Blue Top')")).ToBeVisibleAsync();
 
-    await Expect(Page.Locator("td.cart_description h4:has-text('Men Tshirt')"))
-        .ToBeVisibleAsync(new() { Timeout = 15000 });
+    await Expect(Page.Locator("td.cart_description h4:has-text('Men Tshirt')")).ToBeVisibleAsync();
+
 
     // Verify prices, quantity and total
     await Expect(Page.Locator("td.cart_price").Nth(0)).ToContainTextAsync("Rs. 500");
