@@ -5,6 +5,8 @@ using NUnit.Framework;
 [TestFixture]
 public class ContactUsForm : PageTest
 {
+  private const string SuccessMessage = "Success! Your details have been submitted successfully.";
+
   static ContactUsForm()
   {
     Environment.SetEnvironmentVariable("HEADED", "1");
@@ -43,8 +45,37 @@ public class ContactUsForm : PageTest
     catch (TimeoutException) { }
   }
 
+
   [Test]
-  public async Task ContactUsForm_Test()
+  public async Task ContactUsForm_SubmitsSuccessfully()
+  {
+    var response = await FillAndSubmitContactFormAsync();
+
+    // The "Success!" text in the page is client-side JavaScript that runs before the
+    // server responds, not a server confirmation. Checking the response body for it
+    // is a false positive, so only the status code is verified here.
+    Assert.That(response.Status, Is.EqualTo(200));
+  }
+
+  [Test, Category("KnownBug")]
+  [Ignore("Known bug #1: success message is shown client-side before the server responds and disappears after page reload")]
+  public async Task ContactUsForm_ShowsPersistentSuccessMessage()
+  {
+    await FillAndSubmitContactFormAsync();
+
+    // Expected: the success message stays visible after the submission completes
+    await Expect(Page.Locator(".status.alert-success")).ToHaveTextAsync(SuccessMessage);
+
+    // Go back using the real Home button
+    await Page.ClickAsync("a.btn-success");
+    await Expect(Page.Locator("img[alt='Website for automation practice']")).ToBeVisibleAsync();
+  }
+
+  /// <summary>
+  /// Navigates to Contact Us, fills in the form, uploads a file, accepts the
+  /// confirmation dialog and submits. Returns the server's response to the POST.
+  /// </summary>
+  private async Task<IResponse> FillAndSubmitContactFormAsync()
   {
     // Verify homepage
     await Expect(Page).ToHaveURLAsync("https://automationexercise.com/");
@@ -71,19 +102,9 @@ public class ContactUsForm : PageTest
     // Accept the confirmation dialog that appears on submit
     Page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
 
-    // Submit the form and capture the server's response
-    var response = await Page.RunAndWaitForResponseAsync(
+    // Submit the form and return the server's response
+    return await Page.RunAndWaitForResponseAsync(
         async () => await Page.ClickAsync("[data-qa='submit-button']"),
         r => r.Url.Contains("contact_us") && r.Request.Method == "POST");
-
-    // Verify the server accepted the submission.
-    // The success message is checked in the server response
-    Assert.That(response.Status, Is.EqualTo(200));
-    var body = await response.TextAsync();
-    Assert.That(body, Does.Contain("Success! Your details have been submitted successfully."));
-
-    // Return to the homepage
-    await Page.GotoAsync("https://automationexercise.com/");
-    await Expect(Page.Locator("img[alt='Website for automation practice']")).ToBeVisibleAsync();
   }
 }

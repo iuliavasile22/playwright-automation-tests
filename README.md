@@ -37,6 +37,14 @@ Remove-Item Env:HEADLESS
 
 If `HEADLESS` is not set and `CI=true`, the scenarios run headless.
 
+## Known Issues Found
+
+| #                                                                           | Issue                                                                                                         | Status                                                 |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| [#2](https://github.com/iuliavasile22/playwright-automation-tests/issues/1) | Contact form success message is shown client-side before the server responds and disappears after page reload | Open; covered by an ignored test (`KnownBug` category) |
+
 ## Documentation
 
-See Web application_test plan.docx for full test plan and test cases.
+## Documentation
+
+See the [test plan](docs/test-plan.pdf) for scope, risks, priorities and test cases.
