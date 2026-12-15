@@ -11,66 +11,6 @@ public class LoginApiTests : ApiTestBase
     // Set only by tests that create an account, so the teardown knows what to delete
     private string? _createdEmail;
 
-    // Runs before the base TearDown, so the request context is still available.
-    // It also runs when the test fails, so no test account is left on the site.
-    [TearDown]
-    public async Task DeleteCreatedAccount()
-    {
-        if (_createdEmail is null)
-        {
-            return;
-        }
-
-        var form = Request.CreateFormData();
-        form.Set("email", _createdEmail);
-        form.Set("password", Password);
-        _createdEmail = null;
-
-        var response = await Request.DeleteAsync("/api/deleteAccount", new APIRequestContextOptions { Form = form });
-        using var json = await ReadJsonAsync(response);
-        Assert.That(json.RootElement.GetProperty("responseCode").GetInt32(), Is.EqualTo(200),
-            $"Delete account responseCode, body: {json.RootElement}");
-    }
-
-    [Test]
-    public async Task VerifyLogin_WithValidCredentials_ReturnsUserExists()
-    {
-        // Create a new user, so the test doesn't depend on an existing account
-        var email = await CreateAccountAsync();
-
-        var form = Request.CreateFormData();
-        form.Set("email", email);
-        form.Set("password", Password);
-        var response = await Request.PostAsync("/api/verifyLogin", new APIRequestContextOptions { Form = form });
-
-        // Check the HTTP status before parsing the body
-        Assert.That(response.Status, Is.EqualTo(200), "HTTP status");
-
-        using var json = await ReadJsonAsync(response);
-        var root = json.RootElement;
-        Assert.That(root.GetProperty("responseCode").GetInt32(), Is.EqualTo(200), "JSON responseCode");
-        Assert.That(root.GetProperty("message").GetString(), Is.EqualTo("User exists!"), "JSON message");
-    }
-
-    [Test]
-    public async Task VerifyLogin_WithInvalidCredentials_ReturnsUserNotFound()
-    {
-        // Send the login details of a user that doesn't exist as form fields
-        var form = Request.CreateFormData();
-        form.Set("email", "fake_user_12345@example.com");
-        form.Set("password", "wrong");
-        var response = await Request.PostAsync("/api/verifyLogin", new APIRequestContextOptions { Form = form });
-
-        // The HTTP status is not checked here because of issue #4:
-        // the API returns HTTP 200 for error responses
-        using var json = await ReadJsonAsync(response);
-        var root = json.RootElement;
-
-        // Check the error code and message inside the JSON body
-        Assert.That(root.GetProperty("responseCode").GetInt32(), Is.EqualTo(404), "JSON responseCode");
-        Assert.That(root.GetProperty("message").GetString(), Is.EqualTo("User not found!"), "JSON message");
-    }
-
     // Creates an account with a unique email through the API and returns the email
     private async Task<string> CreateAccountAsync()
     {
@@ -104,5 +44,92 @@ public class LoginApiTests : ApiTestBase
             $"Create account responseCode, body: {json.RootElement}");
 
         return email;
+    }
+
+    // Runs before the base TearDown, so the request context is still available.
+    // It also runs when the test fails, so the test account is still cleaned up.
+    // Best effort: a cleanup failure is logged, not reported as a test failure.
+    [TearDown]
+    public async Task DeleteCreatedAccount()
+    {
+        if (_createdEmail is null)
+        {
+            return;
+        }
+
+        var email = _createdEmail;
+        _createdEmail = null;
+
+        try
+        {
+            var form = Request.CreateFormData();
+            form.Set("email", email);
+            form.Set("password", Password);
+            var response = await Request.DeleteAsync("/api/deleteAccount", new APIRequestContextOptions { Form = form });
+
+            // A plain "if" instead of Assert: NUnit records a failed Assert even when it is caught
+            using var json = await ReadJsonAsync(response);
+            if (json.RootElement.GetProperty("responseCode").GetInt32() != 200)
+            {
+                TestContext.Out.WriteLine($"Warning: Could not delete test account {email}: {json.RootElement}");
+            }
+        }
+        catch (Exception ex)
+        {
+            // Any error here (timeout, network, non-JSON response) only affects the cleanup
+            TestContext.Out.WriteLine($"Warning: Could not delete test account {email}: {ex.Message}");
+        }
+    }
+
+    [Test]
+    public async Task VerifyLogin_WithValidCredentials_ReturnsUserExists()
+    {
+        // Create a new user, so the test doesn't depend on an existing account
+        var email = await CreateAccountAsync();
+
+        var form = Request.CreateFormData();
+        form.Set("email", email);
+        form.Set("password", Password);
+        var response = await Request.PostAsync("/api/verifyLogin", new APIRequestContextOptions { Form = form });
+
+        // Check the HTTP status before parsing the body
+        Assert.That(response.Status, Is.EqualTo(200), "HTTP status");
+
+        using var json = await ReadJsonAsync(response);
+        var root = json.RootElement;
+        Assert.That(root.GetProperty("responseCode").GetInt32(), Is.EqualTo(200), "JSON responseCode");
+        Assert.That(root.GetProperty("message").GetString(), Is.EqualTo("User exists!"), "JSON message");
+    }
+
+    [Test]
+    public async Task VerifyLogin_WithInvalidCredentials_ReturnsUserNotFound()
+    {
+        // Send the login details of a user that doesn't exist as form fields
+        var form = Request.CreateFormData();
+        form.Set("email", "fake_user_12345@example.com");
+        form.Set("password", "wrong");
+        var response = await Request.PostAsync("/api/verifyLogin", new APIRequestContextOptions { Form = form });
+
+        await AssertApiErrorAsync(response, 404, "User not found!");
+    }
+
+    [Test]
+    public async Task VerifyLogin_WithoutEmail_ReturnsBadRequest()
+    {
+        // Send only the password, without the required email field
+        var form = Request.CreateFormData();
+        form.Set("password", Password);
+        var response = await Request.PostAsync("/api/verifyLogin", new APIRequestContextOptions { Form = form });
+
+        await AssertApiErrorAsync(response, 400, "Bad request, email or password parameter is missing in POST request.");
+    }
+
+    [Test]
+    public async Task DeleteVerifyLogin_ReturnsMethodNotAllowed()
+    {
+        // Send a DELETE to an endpoint that only supports POST
+        var response = await Request.DeleteAsync("/api/verifyLogin");
+
+        await AssertApiErrorAsync(response, 405, "This request method is not supported.");
     }
 }

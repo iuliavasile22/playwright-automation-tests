@@ -38,15 +38,7 @@ public class ProductsApiTests : ApiTestBase
         // Send a POST to an endpoint that only supports GET
         var response = await Request.PostAsync("/api/productsList");
 
-        // The HTTP status is not checked here because of issue #4:
-        // the API returns HTTP 200 for error responses
-        using var json = await ReadJsonAsync(response);
-        var root = json.RootElement;
-
-        // Check the error code and message inside the JSON body
-        Assert.That(root.GetProperty("responseCode").GetInt32(), Is.EqualTo(405), "JSON responseCode");
-        Assert.That(root.GetProperty("message").GetString(),
-            Is.EqualTo("This request method is not supported."), "JSON message");
+        await AssertApiErrorAsync(response, 405, "This request method is not supported.");
     }
 
     [Test]
@@ -83,20 +75,30 @@ public class ProductsApiTests : ApiTestBase
     }
 
     [Test]
+    public async Task SearchProduct_WithUnknownTerm_ReturnsEmptyList()
+    {
+        // Search for a term that no product contains
+        var form = Request.CreateFormData();
+        form.Set("search_product", "zzzxqnotfound");
+        var response = await Request.PostAsync("/api/searchProduct", new APIRequestContextOptions { Form = form });
+
+        // Check the HTTP status before parsing the body
+        Assert.That(response.Status, Is.EqualTo(200), "HTTP status");
+
+        // Finding nothing is not an error: the API reports success with an empty list
+        using var json = await ReadJsonAsync(response);
+        var root = json.RootElement;
+        Assert.That(root.GetProperty("responseCode").GetInt32(), Is.EqualTo(200), "JSON responseCode");
+        Assert.That(root.GetProperty("products").GetArrayLength(), Is.EqualTo(0), "Number of products found");
+    }
+
+    [Test]
     public async Task SearchProduct_WithoutParameter_ReturnsBadRequest()
     {
         // Send the search request without the required search_product field
         var response = await Request.PostAsync("/api/searchProduct");
 
-        // The HTTP status is not checked here because of issue #4:
-        // the API returns HTTP 200 for error responses
-        using var json = await ReadJsonAsync(response);
-        var root = json.RootElement;
-
-        // Check the error code and message inside the JSON body
-        Assert.That(root.GetProperty("responseCode").GetInt32(), Is.EqualTo(400), "JSON responseCode");
-        Assert.That(root.GetProperty("message").GetString(),
-            Is.EqualTo("Bad request, search_product parameter is missing in POST request."), "JSON message");
+        await AssertApiErrorAsync(response, 400, "Bad request, search_product parameter is missing in POST request.");
     }
 
     [Test, Category("KnownBug")]

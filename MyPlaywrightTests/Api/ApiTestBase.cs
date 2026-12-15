@@ -39,6 +39,18 @@ public abstract class ApiTestBase
         _playwright = null;
     }
 
+    // Checks the error code and message inside the JSON body of an error response.
+    // The HTTP status is not checked here because of issue #4:
+    // the API returns HTTP 200 for error responses
+    protected static async Task AssertApiErrorAsync(IAPIResponse response, int expectedCode, string expectedMessage)
+    {
+        using var json = await ReadJsonAsync(response);
+        var root = json.RootElement;
+
+        Assert.That(root.GetProperty("responseCode").GetInt32(), Is.EqualTo(expectedCode), "JSON responseCode");
+        Assert.That(root.GetProperty("message").GetString(), Is.EqualTo(expectedMessage), "JSON message");
+    }
+
     /// Reads the response body as text and parses it as JSON.
     protected static async Task<JsonDocument> ReadJsonAsync(IAPIResponse response)
     {
