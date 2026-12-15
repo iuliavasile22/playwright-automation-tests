@@ -58,7 +58,8 @@ See [PR #1](https://github.com/iuliavasile22/playwright-automation-tests/pull/1)
 
 | #                                                                           | Issue                                                                                                         | Status                                                 |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| [#2](https://github.com/iuliavasile22/playwright-automation-tests/issues/1) | Contact form success message is shown client-side before the server responds and disappears after page reload | Open; covered by an ignored test (`KnownBug` category) |
+| [#2](https://github.com/iuliavasile22/playwright-automation-tests/issues/2) | Contact form success message is shown client-side before the server responds and disappears after page reload | Open; covered by an ignored test (`KnownBug` category) |
+| [#4](https://github.com/iuliavasile22/playwright-automation-tests/issues/4) | API returns HTTP 200 for error responses; the real error code (400, 404, 405) is only in the JSON `responseCode` | Open; covered by an ignored test (`KnownBug` category) |
 
 ## Documentation
 
