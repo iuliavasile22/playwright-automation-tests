@@ -58,7 +58,7 @@ public class ContactUsForm : PageTest
   }
 
   [Test, Category("KnownBug")]
-  [Ignore("Known bug #1: success message is shown client-side before the server responds and disappears after page reload")]
+  [Ignore("Known bug #2: success message is shown client-side before the server responds and disappears after page reload")]
   public async Task ContactUsForm_ShowsPersistentSuccessMessage()
   {
     await FillAndSubmitContactFormAsync();
