@@ -43,6 +43,16 @@ public abstract class ApiTestBase
     protected static async Task<JsonDocument> ReadJsonAsync(IAPIResponse response)
     {
         var body = await response.TextAsync();
-        return JsonDocument.Parse(body);
+        try
+        {
+            return JsonDocument.Parse(body);
+        }
+        catch (JsonException)
+        {
+            // When the site is overloaded it returns an HTML page instead of JSON.
+            // Show the start of the body, so the real cause is visible in the test output.
+            var bodyStart = body[..Math.Min(body.Length, 300)];
+            throw new AssertionException($"Expected JSON but got HTTP {response.Status} with body: {bodyStart}");
+        }
     }
 }
