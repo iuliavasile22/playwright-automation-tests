@@ -4,11 +4,6 @@ using Microsoft.Playwright.NUnit;
 [TestFixture]
 public class VerifyProductQuantity : PageTest
 {
-  static VerifyProductQuantity()
-  {
-    Environment.SetEnvironmentVariable("HEADED", "1");
-  }
-
   [SetUp]
   public async Task SetUp()
   {

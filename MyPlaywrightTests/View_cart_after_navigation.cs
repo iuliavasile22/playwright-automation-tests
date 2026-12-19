@@ -10,11 +10,6 @@ public class View_cart_after_navigation : PageTest
   private bool _accountCreated = false;
 
 
-  static View_cart_after_navigation()
-  {
-    Environment.SetEnvironmentVariable("HEADED", "1");
-  }
-
   // Block ad requests, so ads can't cover elements or interfere with the test
   private async Task BlockAds()
   {

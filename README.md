@@ -21,21 +21,7 @@ Run only the scenarios (every feature is tagged `@bdd`):
 dotnet test --filter "TestCategory=bdd"
 ```
 
-The browser opens headed by default. To run headless, set `HEADLESS` in the PowerShell session:
-
-```powershell
-$env:HEADLESS = "1"
-dotnet test --filter "TestCategory=bdd"
-```
-
-To go back to headed, set it to `"0"` or remove it:
-
-```powershell
-$env:HEADLESS = "0"
-Remove-Item Env:HEADLESS
-```
-
-If `HEADLESS` is not set and `CI=true`, the scenarios run headless.
+All browser tests run headless.
 
 ### API tests
 
@@ -48,8 +34,7 @@ Run only the API tests:
 dotnet test --filter "TestCategory=api"
 ```
 
-The API tests don't use a browser, but one still opens during the run because the BDD `[BeforeTestRun]` hook
-starts it for every test run. Set `HEADLESS` to `"1"` (see above) to hide it.
+The API tests don't use a browser, so they run without one installed.
 
 The valid login test creates its own account through the API and deletes it afterwards. If the cleanup fails,
 the test result doesn't change and a warning with the account's email is logged. To see it, add `--logger "console;verbosity=normal"`.

@@ -6,11 +6,6 @@ using NUnit.Framework;
 public class AddProductsInCart : PageTest
 {
 
-  static AddProductsInCart()
-  {
-    Environment.SetEnvironmentVariable("HEADED", "1");
-  }
-
   // Block ad requests, so ads can't cover elements or interfere with the test
   private async Task BlockAds()
   {

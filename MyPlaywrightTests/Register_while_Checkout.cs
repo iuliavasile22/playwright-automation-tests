@@ -11,11 +11,6 @@ public class Register_while_checkout : PageTest
   private string saved_password = "TestPass_9x#2026";
 
 
-  static Register_while_checkout()
-  {
-    Environment.SetEnvironmentVariable("HEADED", "1");
-  }
-
   // Block ad requests, so ads can't cover elements or interfere with the test
   private async Task BlockAds()
   {

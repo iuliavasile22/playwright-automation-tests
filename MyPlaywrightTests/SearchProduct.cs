@@ -4,11 +4,6 @@ using Microsoft.Playwright.NUnit;
 public class SearchProduct : PageTest
 {
 
-  static SearchProduct()
-  {
-    Environment.SetEnvironmentVariable("HEADED", "1");
-  }
-
   // Block ad requests, so ads can't cover elements or interfere with the test
   private async Task BlockAds()
   {
