@@ -6,8 +6,8 @@ using Reqnroll.BoDi;
 namespace MyPlaywrightTests.Hooks;
 
 /// <summary>
-/// Browser lifecycle for Reqnroll scenarios: one browser per test run,
-/// a fresh context and page per scenario. The page is registered in the
+/// Browser lifecycle for Reqnroll scenarios: one browser shared by all scenarios,
+/// started by the first one, and a fresh context and page per scenario. The page is registered in the
 /// scenario container so step classes can take IPage in their constructor.
 /// </summary>
 [Binding]
@@ -24,14 +24,15 @@ public sealed class PlaywrightHooks
         _container = container;
     }
 
-    [BeforeTestRun]
-    public static async Task StartBrowserAsync()
+    // Not a BeforeTestRun hook: that runs for every test run in this project,
+    // so API-only and NUnit-only runs would start a browser they don't use.
+    // Scenarios run one at a time; running them in parallel would need a lock here.
+    private static async Task<IBrowser> GetBrowserAsync()
     {
-        _playwright = await Playwright.CreateAsync();
-        _browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
-        {
-            Headless = BrowserSettings.Headless,
-        });
+        _playwright ??= await Playwright.CreateAsync();
+        _browser ??= await _playwright.Chromium.LaunchAsync();
+
+        return _browser;
     }
 
     [AfterTestRun]
@@ -50,12 +51,8 @@ public sealed class PlaywrightHooks
     [BeforeScenario(Order = 0)]
     public async Task CreatePageAsync()
     {
-        if (_browser is null)
-        {
-            throw new InvalidOperationException("Browser was not started; check the BeforeTestRun hook output.");
-        }
-
-        _context = await _browser.NewContextAsync();
+        var browser = await GetBrowserAsync();
+        _context = await browser.NewContextAsync();
         await BrowserSetupHelper.BlockAdsAsync(_context);
 
         var page = await _context.NewPageAsync();

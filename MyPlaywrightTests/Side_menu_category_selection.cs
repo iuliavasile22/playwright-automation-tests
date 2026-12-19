@@ -6,11 +6,6 @@ using System.Text.RegularExpressions;
 [TestFixture]
 public class Side_menu_category_selection : PageTest
 {
-  static Side_menu_category_selection()
-  {
-    Environment.SetEnvironmentVariable("HEADED", "1");
-  }
-
   [SetUp]
   public async Task SetUp()
   {

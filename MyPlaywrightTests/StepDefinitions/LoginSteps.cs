@@ -12,8 +12,8 @@ public sealed class LoginSteps
     private readonly LoginPage _loginPage;
     private readonly IReqnrollOutputHelper _output;
 
-    private string? _registeredEmail;
-    private string? _registeredPassword;
+    // Set before registration starts, so cleanup still runs if registration fails partway.
+    private AccountRegistrationHelper? _account;
 
     private ILocator LoggedInAs => _page.Locator("a:has-text('Logged in as')");
 
@@ -35,10 +35,8 @@ public sealed class LoginSteps
     [Given("I have a registered account")]
     public async Task GivenIHaveARegisteredAccount()
     {
-        var helper = new AccountRegistrationHelper(_page);
-        await helper.RegisterAccount();
-        _registeredEmail = helper.Email;
-        _registeredPassword = helper.Password;
+        _account = new AccountRegistrationHelper(_page);
+        await _account.RegisterAccount();
 
         // Registration ends on the homepage; the cookie banner can show again there.
         await BrowserSetupHelper.AcceptCookiesIfPresentAsync(_page);
@@ -54,12 +52,12 @@ public sealed class LoginSteps
     [When("I log in with my registered credentials")]
     public async Task WhenILogInWithMyRegisteredCredentials()
     {
-        if (_registeredEmail is null || _registeredPassword is null)
+        if (_account is null)
         {
             throw new InvalidOperationException("No registered account; add 'Given I have a registered account' first.");
         }
 
-        await _loginPage.Login(_registeredEmail, _registeredPassword);
+        await _loginPage.Login(_account.Email, _account.Password);
     }
 
     [When("I log in with email {string} and password {string}")]
@@ -87,7 +85,8 @@ public sealed class LoginSteps
     [AfterScenario]
     public async Task DeleteRegisteredAccountAsync()
     {
-        if (_registeredEmail is null || _registeredPassword is null)
+        // Email is empty if registration failed before the signup form was filled in.
+        if (_account is null || _account.Email.Length == 0)
         {
             return;
         }
@@ -98,15 +97,16 @@ public sealed class LoginSteps
             {
                 await BrowserSetupHelper.NavigateToHomepageAsync(_page);
                 await _loginPage.Open();
-                await _loginPage.Login(_registeredEmail, _registeredPassword);
+                await _loginPage.Login(_account.Email, _account.Password);
             }
 
             await _page.ClickAsync("a:has-text('Delete Account')");
             await Expect(_page.Locator("h2:has-text('Account deleted!')")).ToBeVisibleAsync();
         }
-        catch (PlaywrightException ex)
+        // Playwright timeouts throw System.TimeoutException, which is not a PlaywrightException.
+        catch (Exception ex) when (ex is PlaywrightException or TimeoutException)
         {
-            _output.WriteLine($"Could not delete test account {_registeredEmail}: {ex.Message}");
+            _output.WriteLine($"Could not delete test account {_account.Email}: {ex.Message}");
         }
     }
 }

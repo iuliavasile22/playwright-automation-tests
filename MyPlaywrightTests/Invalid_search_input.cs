@@ -6,11 +6,6 @@ using NUnit.Framework;
 public class Invalid_search_input : PageTest
 {
 
-  static Invalid_search_input()
-  {
-    Environment.SetEnvironmentVariable("HEADED", "1");
-  }
-
   // Block ad requests, so ads can't cover elements or interfere with the test
   private async Task BlockAds()
   {

@@ -9,11 +9,6 @@ public class LoginTests : PageTest
   private string saved_password = string.Empty;
   private bool _accountCreated = false;
 
-  static LoginTests()
-  {
-    Environment.SetEnvironmentVariable("HEADED", "1");
-  }
-
   // Block ad requests, so ads can't cover elements or interfere with the test
   private async Task BlockAds()
   {

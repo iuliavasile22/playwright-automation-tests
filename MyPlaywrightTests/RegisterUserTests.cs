@@ -10,11 +10,6 @@ public class RegisterUserTests : PageTest
   private string saved_name = "Ion Popescu";
 
 
-  static RegisterUserTests()
-  {
-    Environment.SetEnvironmentVariable("HEADED", "1");
-  }
-
   // Block ad requests, so ads can't cover elements or interfere with the test
   private async Task BlockAds()
   {

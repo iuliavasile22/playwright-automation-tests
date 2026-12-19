@@ -7,11 +7,6 @@ public class ContactUsForm : PageTest
 {
   private const string SuccessMessage = "Success! Your details have been submitted successfully.";
 
-  static ContactUsForm()
-  {
-    Environment.SetEnvironmentVariable("HEADED", "1");
-  }
-
   [SetUp]
   public async Task SetUp()
   {
