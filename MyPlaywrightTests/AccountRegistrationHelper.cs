@@ -53,7 +53,8 @@ public class AccountRegistrationHelper
 
     // Log out after registration
     await _page.ClickAsync("a:has-text('Logout')");
-    await _page.WaitForLoadStateAsync(LoadState.Load);
+    // The site redirects to /login once logout is complete
+    await _page.WaitForURLAsync("**/login");
 
     await _page.GotoAsync("https://automationexercise.com/");
   }
